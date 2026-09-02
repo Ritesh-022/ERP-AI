@@ -17,14 +17,12 @@ export default function FacultyProfile() {
     setLoading(true)
     Promise.all([
       api.get(`/faculty/${user.id}`),
-      api.get(`/courses?`),
+      api.get(`/courses?faculty_id=${user.id}`),
       api.get(`/research?faculty_id=${user.id}`),
     ])
-      .then(([fac, allCourses, res]) => {
+      .then(([fac, coursesData, res]) => {
         setProfile(fac)
-        // filter courses taught by this faculty
-        const myCourses = (allCourses || []).filter(c => c.faculty_id === user.id)
-        setCourses(myCourses)
+        setCourses(coursesData?.items || coursesData || [])
         setResearch((res?.items || res || []).slice(0, 5))
       })
       .catch(e => setError(e.message))

@@ -1,128 +1,15 @@
 """
 CampusVerse AI+ — Flask Backend
 Real data loaded from CSV files in Data sets/
-Persistent writes go to SQLAlchemy (SQLite campusverse.db)
 """
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
-import csv, os, json, random, io, traceback, http.client, urllib.parse
+import csv, os, json, random, io, traceback, urllib.request
 
 app = Flask(__name__)
 CORS(app, origins="*")
-
-# ─────────────────────────────────────────────────────────────
-# SQLALCHEMY  (SQLite — campusverse.db next to app.py)
-# ─────────────────────────────────────────────────────────────
-BASE_DIR_EARLY = os.path.dirname(os.path.abspath(__file__))
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
-    "DATABASE_URL",
-    f"sqlite:///{os.path.join(BASE_DIR_EARLY, 'campusverse.db')}"
-)
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-db = SQLAlchemy(app)
-
-# ── Models ────────────────────────────────────────────────────
-class Mark(db.Model):
-    __tablename__ = "marks"
-    mark_id         = db.Column(db.String(64),  primary_key=True)
-    student_id      = db.Column(db.String(32),  nullable=False, index=True)
-    course_code     = db.Column(db.String(32),  nullable=False, index=True)
-    course_name     = db.Column(db.String(128))
-    faculty_id      = db.Column(db.String(32))
-    department_code = db.Column(db.String(16))
-    semester        = db.Column(db.String(4))
-    section         = db.Column(db.String(4))
-    ia1             = db.Column(db.Integer, default=0)
-    ia2             = db.Column(db.Integer, default=0)
-    assignment      = db.Column(db.Integer, default=0)
-    total           = db.Column(db.Integer, default=0)
-    max_marks       = db.Column(db.Integer, default=50)
-
-    def to_dict(self):
-        return {c.name: getattr(self, c.name) for c in self.__table__.columns}
-
-
-class Event(db.Model):
-    __tablename__ = "events"
-    event_id    = db.Column(db.String(16),  primary_key=True)
-    title       = db.Column(db.String(128), nullable=False)
-    date        = db.Column(db.String(16))
-    time        = db.Column(db.String(8))
-    venue       = db.Column(db.String(128))
-    organizer   = db.Column(db.String(64))
-    category    = db.Column(db.String(32))
-    description = db.Column(db.Text)
-    registered  = db.Column(db.Integer, default=0)
-    capacity    = db.Column(db.Integer, default=0)
-
-    def to_dict(self):
-        return {c.name: getattr(self, c.name) for c in self.__table__.columns}
-
-
-class Notification(db.Model):
-    __tablename__ = "notifications"
-    notif_id   = db.Column(db.String(16),  primary_key=True)
-    title      = db.Column(db.String(128), nullable=False)
-    message    = db.Column(db.Text)
-    from_name  = db.Column(db.String(64))
-    target     = db.Column(db.String(16))   # STUDENTS / FACULTY / ALL
-    priority   = db.Column(db.String(8))
-    created_at = db.Column(db.String(32))
-    read_by    = db.Column(db.Text, default="[]")  # JSON list
-
-    def to_dict(self):
-        d = {c.name: getattr(self, c.name) for c in self.__table__.columns}
-        try:
-            d["read_by"] = json.loads(d["read_by"] or "[]")
-        except Exception:
-            d["read_by"] = []
-        return d
-
-
-class CourseOutcome(db.Model):
-    __tablename__ = "course_outcomes"
-    co_id           = db.Column(db.String(16),  primary_key=True)
-    course_code     = db.Column(db.String(32),  nullable=False, index=True)
-    co_number       = db.Column(db.String(8))
-    description     = db.Column(db.Text)
-    bloom_level     = db.Column(db.String(32))
-    faculty_id      = db.Column(db.String(32))
-    department_code = db.Column(db.String(16))
-
-    def to_dict(self):
-        return {c.name: getattr(self, c.name) for c in self.__table__.columns}
-
-
-class ClubMembership(db.Model):
-    __tablename__ = "club_memberships"
-    membership_id = db.Column(db.String(16), primary_key=True)
-    student_id    = db.Column(db.String(32), nullable=False, index=True)
-    club_id       = db.Column(db.String(16), nullable=False, index=True)
-    role          = db.Column(db.String(32), default="Member")
-    join_date     = db.Column(db.String(16))
-
-    def to_dict(self):
-        return {c.name: getattr(self, c.name) for c in self.__table__.columns}
-
-
-class AttendanceRecord(db.Model):
-    __tablename__ = "attendance"
-    attendance_id   = db.Column(db.String(32),  primary_key=True)
-    student_id      = db.Column(db.String(32),  nullable=False, index=True)
-    course_code     = db.Column(db.String(32),  index=True)
-    course_name     = db.Column(db.String(128))
-    faculty_id      = db.Column(db.String(32))
-    department_code = db.Column(db.String(16))
-    semester        = db.Column(db.String(4))
-    section         = db.Column(db.String(4))
-    date            = db.Column(db.String(16))
-    status          = db.Column(db.String(8))   # present / absent
-
-    def to_dict(self):
-        return {c.name: getattr(self, c.name) for c in self.__table__.columns}
 
 # ─────────────────────────────────────────────────────────────
 # PATHS
@@ -199,50 +86,54 @@ DB = {
 }
 
 # ─────────────────────────────────────────────────────────────
-# PERSISTENCE HELPERS  (SQLAlchemy-backed)
+# PERSISTENCE HELPERS
 # ─────────────────────────────────────────────────────────────
-# CSV_PATHS kept only for read-heavy tables that never mutate via API
+MARKS_FILE         = csv_path("marks.csv")
+EVENTS_FILE        = csv_path("events.csv")
+NOTIFICATIONS_FILE = csv_path("notifications.csv")
+CO_FILE            = csv_path("course_outcomes.csv")
+
 CSV_PATHS = {
     "students":       csv_path("student_row.csv"),
     "faculty":        csv_path("faculty_updated_with_research.csv"),
     "classrooms":     csv_path("classroom.csv"),
     "canteen_tables": csv_path("canteen_seat_monitoring.csv"),
+    "attendance":     csv_path("attendance_120000.csv"),
+    "club_memberships": csv_path("club_memberships.csv"),
 }
 
 def sync_csv(dataset_name, rows):
-    """Write back to CSV for tables that are still CSV-only (classrooms, canteen)."""
     filepath = CSV_PATHS.get(dataset_name)
     if not filepath:
         return False
     write_csv(filepath, rows)
     return True
 
-# ── DB helpers that now talk to SQLAlchemy ────────────────────────────────
-def _db_marks():
-    """Return all marks as list-of-dicts (mirrors old DB['marks'])."""
-    return [m.to_dict() for m in Mark.query.all()]
+def save_marks():
+    write_csv(MARKS_FILE, DB["marks"], [
+        "mark_id","student_id","course_code","course_name","faculty_id",
+        "department_code","semester","section","ia1","ia2","assignment","total","max_marks"
+    ])
 
-def _db_events():
-    return [e.to_dict() for e in Event.query.order_by(Event.date).all()]
+def save_events():
+    write_csv(EVENTS_FILE, DB["events"])
 
-def _db_notifications():
-    return [n.to_dict() for n in Notification.query.order_by(Notification.created_at.desc()).all()]
+def save_notifications():
+    # read_by is a list — serialise to JSON string for CSV
+    rows = []
+    for n in DB["notifications"]:
+        r = dict(n)
+        r["read_by"] = json.dumps(r.get("read_by", []))
+        rows.append(r)
+    write_csv(NOTIFICATIONS_FILE, rows)
 
-def _db_course_outcomes():
-    return [c.to_dict() for c in CourseOutcome.query.all()]
+def save_course_outcomes():
+    write_csv(CO_FILE, DB["course_outcomes"])
 
-def _db_memberships():
-    return [m.to_dict() for m in ClubMembership.query.all()]
-
-def _db_attendance():
-    """Return attendance from SQLAlchemy (used after writes; reads use DB cache)."""
-    return [a.to_dict() for a in AttendanceRecord.query.all()]
-
-# ── SQLAlchemy DB init + seeding (runs inside app context) ──
-def _seed_marks_db():
+# ── seed marks from attendance summary ──────────────────────
+def _seed_marks():
     """Generate plausible marks for each (student, course) pair found in attendance."""
     seen = set()
-    batch = []
     for row in DB["attendance"]:
         key = (row.get("student_id", ""), row.get("course_code", ""))
         if key in seen or not key[0] or not key[1]:
@@ -251,70 +142,66 @@ def _seed_marks_db():
         ia1  = random.randint(10, 20)
         ia2  = random.randint(10, 20)
         asgn = random.randint(5, 10)
-        batch.append(Mark(
-            mark_id=f"MRK-{key[0]}-{key[1]}",
-            student_id=key[0], course_code=key[1],
-            course_name=row.get("course_name", ""),
-            faculty_id=row.get("faculty_id", ""),
-            department_code=row.get("department_code", ""),
-            semester=row.get("semester", ""),
-            section=row.get("section", ""),
-            ia1=ia1, ia2=ia2, assignment=asgn,
-            total=ia1 + ia2 + asgn, max_marks=50,
-        ))
-    db.session.bulk_save_objects(batch)
-    db.session.commit()
+        DB["marks"].append({
+            "mark_id":     f"MRK-{key[0]}-{key[1]}",
+            "student_id":  key[0],
+            "course_code": key[1],
+            "course_name": row.get("course_name", ""),
+            "faculty_id":  row.get("faculty_id", ""),
+            "department_code": row.get("department_code", ""),
+            "semester":    row.get("semester", ""),
+            "section":     row.get("section", ""),
+            "ia1": ia1, "ia2": ia2, "assignment": asgn,
+            "total": ia1 + ia2 + asgn,
+            "max_marks": 50,
+        })
 
-with app.app_context():
-    db.create_all()
+# ── load marks from CSV if it exists, else seed ────────────
+_marks_from_csv = load_csv(MARKS_FILE)
+if _marks_from_csv:
+    DB["marks"] = _marks_from_csv
+else:
+    _seed_marks()
 
-    # ── Marks: seed if table empty ───────────────────────────
-    if Mark.query.count() == 0:
-        _seed_marks_db()
-    DB["marks"] = _db_marks()
+# ── load events from CSV if it exists ───────────────────────
+_events_from_csv = load_csv(EVENTS_FILE)
+if _events_from_csv:
+    DB["events"] = _events_from_csv
 
-    # ── Club memberships: import CSV into DB if table empty ──
-    if ClubMembership.query.count() == 0:
-        csv_members = load_csv(csv_path("club_memberships.csv"))
-        db.session.bulk_save_objects([
-            ClubMembership(
-                membership_id=r.get("membership_id", f"CM{i:04d}"),
-                student_id=r.get("student_id", ""),
-                club_id=r.get("club_id", ""),
-                role=r.get("role", "Member"),
-                join_date=r.get("join_date", ""),
-            ) for i, r in enumerate(csv_members)
-        ])
-        db.session.commit()
-    DB["club_memberships"] = _db_memberships()
+# ── load notifications from CSV if it exists ────────────────
+_notifs_from_csv = load_csv(NOTIFICATIONS_FILE)
+if _notifs_from_csv:
+    for n in _notifs_from_csv:
+        try:
+            n["read_by"] = json.loads(n.get("read_by", "[]"))
+        except Exception:
+            n["read_by"] = []
+    DB["notifications"] = _notifs_from_csv
 
-    # ── Events: seed if table empty ──────────────────────────
-    if Event.query.count() == 0:
-        db.session.bulk_save_objects([
-            Event(event_id="EVT001", title="National Hackathon 2026",      date="2026-09-10", time="09:00", venue="Seminar Hall A",   organizer="Coding Club",    category="Technical", description="24-hour national hackathon",    registered=45,  capacity=100),
-            Event(event_id="EVT002", title="AI Workshop — LLMs & Agents",  date="2026-09-05", time="10:30", venue="Auditorium",       organizer="AI/ML Club",     category="Workshop",  description="Hands-on LLM workshop",         registered=80,  capacity=120),
-            Event(event_id="EVT003", title="Cultural Night 2026",          date="2026-09-20", time="17:00", venue="Open Air Theatre", organizer="Cultural Comm",  category="Cultural",  description="Annual cultural extravaganza",  registered=200, capacity=500),
-            Event(event_id="EVT004", title="IEEE Tech Fest",               date="2026-09-15", time="09:00", venue="Block B Hall",     organizer="IEEE Chapter",   category="Technical", description="Annual IEEE festival",          registered=60,  capacity=150),
-            Event(event_id="EVT005", title="Industry Connect — TCS Visit", date="2026-09-12", time="11:00", venue="Conference Room",  organizer="Placement Cell", category="Placement", description="TCS campus session",            registered=120, capacity=150),
-            Event(event_id="EVT006", title="Blood Donation Camp",          date="2026-09-08", time="08:00", venue="Main Lawn",        organizer="NSS",            category="Social",    description="NSS blood donation drive",      registered=35,  capacity=200),
-        ])
-        db.session.commit()
-    DB["events"] = _db_events()
+# ── load course outcomes from CSV if it exists ───────────────
+_co_from_csv = load_csv(CO_FILE)
+if _co_from_csv:
+    DB["course_outcomes"] = _co_from_csv
 
-    # ── Notifications: seed if table empty ───────────────────
-    if Notification.query.count() == 0:
-        db.session.bulk_save_objects([
-            Notification(notif_id="NTF001", title="IA-2 Schedule",      message="IA-2 exams begin September 15.",                        from_name="Administration", target="STUDENTS", priority="HIGH",   created_at="2026-09-02T10:00:00", read_by="[]"),
-            Notification(notif_id="NTF002", title="Faculty Meeting",    message="Mandatory meeting Sep 6, 10 AM, Conference Hall.",       from_name="Dean Academics", target="FACULTY",  priority="HIGH",   created_at="2026-09-01T09:00:00", read_by="[]"),
-            Notification(notif_id="NTF003", title="Library Due Books",  message="Several overdue books. Return immediately.",             from_name="Library",        target="STUDENTS", priority="MEDIUM", created_at="2026-08-31T08:00:00", read_by="[]"),
-            Notification(notif_id="NTF004", title="Hackathon Open",     message="National Hackathon 2026 open. Deadline Sep 7.",          from_name="Coding Club",    target="STUDENTS", priority="LOW",    created_at="2026-08-30T12:00:00", read_by="[]"),
-            Notification(notif_id="NTF005", title="Block B Maintenance",message="Block B unavailable Sep 8 for maintenance.",             from_name="Administration", target="ALL",      priority="MEDIUM", created_at="2026-08-28T09:00:00", read_by="[]"),
-        ])
-        db.session.commit()
-    DB["notifications"] = _db_notifications()
+# ── seed events from timetable data ─────────────────────────
+if not DB["events"]:
+  DB["events"] = [
+    {"event_id":"EVT001","title":"National Hackathon 2026",      "date":"2026-09-10","time":"09:00","venue":"Seminar Hall A","organizer":"Coding Club",   "category":"Technical","description":"24-hour national hackathon","registered":45,"capacity":100},
+    {"event_id":"EVT002","title":"AI Workshop — LLMs & Agents",  "date":"2026-09-05","time":"10:30","venue":"Auditorium",    "organizer":"AI/ML Club",    "category":"Workshop", "description":"Hands-on LLM workshop",     "registered":80,"capacity":120},
+    {"event_id":"EVT003","title":"Cultural Night 2026",          "date":"2026-09-20","time":"17:00","venue":"Open Air Theatre","organizer":"Cultural Comm","category":"Cultural", "description":"Annual cultural extravaganza","registered":200,"capacity":500},
+    {"event_id":"EVT004","title":"IEEE Tech Fest",               "date":"2026-09-15","time":"09:00","venue":"Block B Hall",  "organizer":"IEEE Chapter",  "category":"Technical","description":"Annual IEEE festival",       "registered":60,"capacity":150},
+    {"event_id":"EVT005","title":"Industry Connect — TCS Visit", "date":"2026-09-12","time":"11:00","venue":"Conference Room","organizer":"Placement Cell","category":"Placement","description":"TCS campus session",        "registered":120,"capacity":150},
+    {"event_id":"EVT006","title":"Blood Donation Camp",          "date":"2026-09-08","time":"08:00","venue":"Main Lawn",     "organizer":"NSS",           "category":"Social",   "description":"NSS blood donation drive",  "registered":35,"capacity":200},
+  ]
 
-    # ── Course outcomes: load from DB ────────────────────────
-    DB["course_outcomes"] = _db_course_outcomes()
+if not DB["notifications"]:
+  DB["notifications"] = [
+    {"notif_id":"NTF001","title":"IA-2 Schedule","message":"IA-2 exams begin September 15.","from_name":"Administration","target":"STUDENTS","priority":"HIGH",  "created_at":"2026-09-02T10:00:00","read_by":[]},
+    {"notif_id":"NTF002","title":"Faculty Meeting","message":"Mandatory meeting Sep 6, 10 AM, Conference Hall.","from_name":"Dean Academics","target":"FACULTY","priority":"HIGH","created_at":"2026-09-01T09:00:00","read_by":[]},
+    {"notif_id":"NTF003","title":"Library Due Books","message":"Several overdue books. Return immediately.","from_name":"Library","target":"STUDENTS","priority":"MEDIUM","created_at":"2026-08-31T08:00:00","read_by":[]},
+    {"notif_id":"NTF004","title":"Hackathon Open","message":"National Hackathon 2026 open. Deadline Sep 7.","from_name":"Coding Club","target":"STUDENTS","priority":"LOW","created_at":"2026-08-30T12:00:00","read_by":[]},
+    {"notif_id":"NTF005","title":"Block B Maintenance","message":"Block B unavailable Sep 8 for maintenance.","from_name":"Administration","target":"ALL","priority":"MEDIUM","created_at":"2026-08-28T09:00:00","read_by":[]},
+  ]
 
 print(f"[OK] Loaded: {len(DB['students'])} students | {len(DB['faculty'])} faculty | "
       f"{len(DB['attendance'])} attendance | {len(DB['marks'])} marks | "
@@ -324,13 +211,7 @@ print(f"[OK] Loaded: {len(DB['students'])} students | {len(DB['faculty'])} facul
 # AUTH
 # ─────────────────────────────────────────────────────────────
 ADMINS = [
-    {
-        "id":       os.environ.get("ADMIN_ID",       "ADM001"),
-        "name":     os.environ.get("ADMIN_NAME",     "Admin User"),
-        "email":    os.environ.get("ADMIN_EMAIL",    "admin@campusverse.edu"),
-        "password": os.environ.get("ADMIN_PASSWORD", "admin123"),
-        "role":     "admin",
-    },
+    {"id":"ADM001","name":"Admin User","email":"admin@campusverse.edu","password":"admin123","role":"admin"},
 ]
 
 def _norm_dob(raw):
@@ -632,6 +513,40 @@ def update_faculty(fid):
     return ok(f)
 
 # ─────────────────────────────────────────────────────────────
+# COURSES  (derived from attendance data)
+# ─────────────────────────────────────────────────────────────
+@app.route("/api/courses", methods=["GET"])
+def get_courses():
+    fid  = request.args.get("faculty_id")
+    dept = request.args.get("dept")
+    sem  = request.args.get("semester")
+    seen = {}
+    for a in DB["attendance"]:
+        if fid  and a.get("faculty_id")        != fid:  continue
+        if dept and a.get("department_code")   != dept: continue
+        if sem  and a.get("semester")          != sem:  continue
+        key = (a.get("course_code",""), a.get("section",""), a.get("semester",""))
+        if key not in seen:
+            seen[key] = {
+                "course_code":     a.get("course_code",""),
+                "course_name":     a.get("course_name",""),
+                "faculty_id":      a.get("faculty_id",""),
+                "department_code": a.get("department_code",""),
+                "semester":        a.get("semester",""),
+                "section":         a.get("section",""),
+                "student_count":   set(),
+            }
+        seen[key]["student_count"].add(a.get("student_id",""))
+    result = []
+    for c in seen.values():
+        c["student_count"] = len(c["student_count"])
+        result.append(c)
+    result.sort(key=lambda x: (x["semester"], x["course_code"]))
+    page = request.args.get("page", 1)
+    per  = request.args.get("per_page", 100)
+    return ok(paginate(result, page, per))
+
+# ─────────────────────────────────────────────────────────────
 # DEPARTMENTS
 # ─────────────────────────────────────────────────────────────
 @app.route("/api/departments", methods=["GET"])
@@ -757,11 +672,7 @@ def attendance_below75():
     dept    = request.args.get("dept")
     sem     = request.args.get("semester")
     section = request.args.get("section")
-    try:
-        threshold = float(request.args.get("threshold", 75))
-        threshold = max(0.0, min(100.0, threshold))
-    except (ValueError, TypeError):
-        threshold = 75.0
+    threshold = float(request.args.get("threshold", 75))
 
     # Build per-student summary
     pool = DB["attendance"]
@@ -797,44 +708,25 @@ def attendance_below75():
 
 @app.route("/api/attendance/<aid>", methods=["PUT"])
 def update_attendance(aid):
+    """Update a single attendance record (faculty/admin only)."""
     denied = require_role("faculty", "admin")
     if denied: return denied
-    # check SQLAlchemy first, then fall back to in-memory CSV cache
-    row = AttendanceRecord.query.get(aid)
-    if row:
-        for k, v in (request.get_json() or {}).items():
-            if hasattr(row, k): setattr(row, k, v)
-        db.session.commit()
-        return ok(row.to_dict())
-    # record is from CSV (not yet in DB) — update in-memory only
-    mem = next((a for a in DB["attendance"] if a.get("attendance_id") == aid), None)
-    if not mem: return err("Record not found", 404)
-    mem.update(request.get_json() or {})
-    return ok(mem)
+    row = next((a for a in DB["attendance"] if a.get("attendance_id") == aid), None)
+    if not row:
+        return err("Record not found", 404)
+    row.update(request.get_json() or {})
+    sync_csv("attendance", DB["attendance"])
+    return ok(row)
 
 @app.route("/api/attendance", methods=["POST"])
 def add_attendance():
     denied = require_role("faculty", "admin")
     if denied: return denied
     body = request.get_json() or {}
-    aid = f"ATT{AttendanceRecord.query.count() + len(DB['attendance']) + 1:07d}"
-    row = AttendanceRecord(
-        attendance_id=aid,
-        student_id=body.get("student_id",""),
-        course_code=body.get("course_code",""),
-        course_name=body.get("course_name",""),
-        faculty_id=body.get("faculty_id",""),
-        department_code=body.get("department_code",""),
-        semester=body.get("semester",""),
-        section=body.get("section",""),
-        date=body.get("date",""),
-        status=body.get("status","present"),
-    )
-    db.session.add(row)
-    db.session.commit()
-    d = row.to_dict()
-    DB["attendance"].append(d)
-    return ok(d, 201)
+    body["attendance_id"] = f"ATT{len(DB['attendance'])+1:07d}"
+    DB["attendance"].append(body)
+    sync_csv("attendance", DB["attendance"])
+    return ok(body, 201)
 
 # ─────────────────────────────────────────────────────────────
 # MARKS
@@ -856,19 +748,31 @@ def get_marks():
 def get_marks_student(sid):
     return ok([m for m in DB["marks"] if m.get("student_id") == sid])
 
+@app.route("/api/marks", methods=["POST"])
+def add_marks():
+    denied = require_role("faculty", "admin")
+    if denied: return denied
+    body = request.get_json() or {}
+    body["mark_id"] = f"MRK-{body.get('student_id','')}-{body.get('course_code','')}"
+    body["total"] = int(body.get("ia1",0)) + int(body.get("ia2",0)) + int(body.get("assignment",0))
+    DB["marks"].append(body)
+    save_marks()
+    return ok(body, 201)
+
+@app.route("/api/marks/course/<course_code>", methods=["GET"])
+def get_marks_course(course_code):
+    return ok([m for m in DB["marks"] if m.get("course_code") == course_code])
+
 @app.route("/api/marks/<mid>", methods=["PUT"])
 def update_marks(mid):
     denied = require_role("faculty", "admin")
     if denied: return denied
-    row = Mark.query.get(mid)
-    if not row: return err("Not found", 404)
-    body = request.get_json() or {}
-    for k, v in body.items():
-        if hasattr(row, k): setattr(row, k, v)
-    row.total = (row.ia1 or 0) + (row.ia2 or 0) + (row.assignment or 0)
-    db.session.commit()
-    DB["marks"] = _db_marks()
-    return ok(row.to_dict())
+    m = next((m for m in DB["marks"] if m.get("mark_id") == mid), None)
+    if not m: return err("Not found", 404)
+    m.update(request.get_json() or {})
+    m["total"] = int(m.get("ia1",0)) + int(m.get("ia2",0)) + int(m.get("assignment",0))
+    save_marks()
+    return ok(m)
 
 # ─────────────────────────────────────────────────────────────
 # CLUBS  (real CSV)
@@ -903,18 +807,15 @@ def join_club():
     body = request.get_json() or {}
     sid  = body.get("student_id","")
     cid  = body.get("club_id","")
-    if ClubMembership.query.filter_by(student_id=sid, club_id=cid).first():
+    if next((m for m in DB["club_memberships"]
+             if m.get("student_id") == sid and m.get("club_id") == cid), None):
         return err("Already a member", 409)
-    row = ClubMembership(
-        membership_id=f"CM{ClubMembership.query.count()+1:04d}",
-        student_id=sid, club_id=cid,
-        role="Member",
-        join_date=datetime.now().strftime("%d-%m-%Y"),
-    )
-    db.session.add(row)
-    db.session.commit()
-    DB["club_memberships"] = _db_memberships()
-    return ok(row.to_dict(), 201)
+    body["membership_id"] = f"CM{len(DB['club_memberships'])+1:04d}"
+    body["role"]          = "Member"
+    body["join_date"]     = datetime.now().strftime("%d-%m-%Y")
+    DB["club_memberships"].append(body)
+    write_csv(csv_path("club_memberships.csv"), DB["club_memberships"])
+    return ok(body, 201)
 
 # ─────────────────────────────────────────────────────────────
 # EVENTS
@@ -933,40 +834,30 @@ def add_event():
     denied = require_role("admin", "faculty")
     if denied: return denied
     body = request.get_json() or {}
-    row = Event(
-        event_id=f"EVT{Event.query.count()+1:03d}",
-        title=body.get("title",""), date=body.get("date",""),
-        time=body.get("time",""), venue=body.get("venue",""),
-        organizer=body.get("organizer",""), category=body.get("category",""),
-        description=body.get("description",""),
-        registered=int(body.get("registered",0)), capacity=int(body.get("capacity",0)),
-    )
-    db.session.add(row)
-    db.session.commit()
-    DB["events"] = _db_events()
-    return ok(row.to_dict(), 201)
+    body["event_id"] = f"EVT{len(DB['events'])+1:03d}"
+    body.setdefault("registered", 0)
+    DB["events"].append(body)
+    save_events()
+    return ok(body, 201)
 
 @app.route("/api/events/<eid>", methods=["PUT"])
 def update_event(eid):
     denied = require_role("admin", "faculty")
     if denied: return denied
-    row = Event.query.get(eid)
-    if not row: return err("Not found", 404)
-    for k, v in (request.get_json() or {}).items():
-        if hasattr(row, k): setattr(row, k, v)
-    db.session.commit()
-    DB["events"] = _db_events()
-    return ok(row.to_dict())
+    e = next((e for e in DB["events"] if e.get("event_id") == eid), None)
+    if not e: return err("Not found", 404)
+    e.update(request.get_json() or {})
+    save_events()
+    return ok(e)
 
 @app.route("/api/events/<eid>", methods=["DELETE"])
 def delete_event(eid):
     denied = require_role("admin")
     if denied: return denied
-    row = Event.query.get(eid)
-    if not row: return err("Not found", 404)
-    db.session.delete(row)
-    db.session.commit()
-    DB["events"] = _db_events()
+    before = len(DB["events"])
+    DB["events"] = [e for e in DB["events"] if e.get("event_id") != eid]
+    if len(DB["events"]) == before: return err("Not found", 404)
+    save_events()
     return ok({"deleted": eid})
 
 # ─────────────────────────────────────────────────────────────
@@ -1172,47 +1063,36 @@ def add_notification():
     denied = require_role("admin")
     if denied: return denied
     body = request.get_json() or {}
-    row = Notification(
-        notif_id=f"NTF{Notification.query.count()+1:03d}",
-        title=body.get("title",""), message=body.get("message",""),
-        from_name=body.get("from_name",""), target=body.get("target","ALL"),
-        priority=body.get("priority","LOW"),
-        created_at=datetime.now().isoformat(), read_by="[]",
-    )
-    db.session.add(row)
-    db.session.commit()
-    DB["notifications"] = _db_notifications()
-    return ok(row.to_dict(), 201)
+    body["notif_id"]   = f"NTF{len(DB['notifications'])+1:03d}"
+    body["created_at"] = datetime.now().isoformat()
+    body["read_by"]    = []
+    DB["notifications"].append(body)
+    save_notifications()
+    return ok(body, 201)
 
 @app.route("/api/notifications/<nid>", methods=["PUT"])
 def update_notification(nid):
-    row = Notification.query.get(nid)
-    if not row: return err("Not found", 404)
+    n = next((n for n in DB["notifications"] if n.get("notif_id") == nid), None)
+    if not n: return err("Not found", 404)
     body = request.get_json() or {}
     if "mark_read_by" in body:
         uid = body["mark_read_by"]
-        readers = json.loads(row.read_by or "[]")
-        if uid not in readers:
-            readers.append(uid)
-            row.read_by = json.dumps(readers)
+        if uid not in n["read_by"]: n["read_by"].append(uid)
     else:
         denied = require_role("admin")
         if denied: return denied
-        for k, v in body.items():
-            if hasattr(row, k) and k != "read_by": setattr(row, k, v)
-    db.session.commit()
-    DB["notifications"] = _db_notifications()
-    return ok(row.to_dict())
+        n.update(body)
+    save_notifications()
+    return ok(n)
 
 @app.route("/api/notifications/<nid>", methods=["DELETE"])
 def delete_notification(nid):
     denied = require_role("admin")
     if denied: return denied
-    row = Notification.query.get(nid)
-    if not row: return err("Not found", 404)
-    db.session.delete(row)
-    db.session.commit()
-    DB["notifications"] = _db_notifications()
+    before = len(DB["notifications"])
+    DB["notifications"] = [n for n in DB["notifications"] if n.get("notif_id") != nid]
+    if len(DB["notifications"]) == before: return err("Not found", 404)
+    save_notifications()
     return ok({"deleted": nid})
 
 # ─────────────────────────────────────────────────────────────
@@ -1233,31 +1113,21 @@ def add_course_outcome():
     body = request.get_json() or {}
     if not body.get("course_code"):
         return err("course_code is required")
-    row = CourseOutcome(
-        co_id=f"CO{CourseOutcome.query.count()+1:04d}",
-        course_code=body.get("course_code",""),
-        co_number=body.get("co_number",""),
-        description=body.get("description",""),
-        bloom_level=body.get("bloom_level",""),
-        faculty_id=body.get("faculty_id",""),
-        department_code=body.get("department_code",""),
-    )
-    db.session.add(row)
-    db.session.commit()
-    DB["course_outcomes"] = _db_course_outcomes()
-    return ok(row.to_dict(), 201)
+    body["co_id"] = f"CO{len(DB['course_outcomes'])+1:04d}"
+    DB["course_outcomes"].append(body)
+    save_course_outcomes()
+    return ok(body, 201)
 
 @app.route("/api/course-outcomes/<co_id>", methods=["PUT"])
 def update_course_outcome(co_id):
     denied = require_role("faculty", "admin")
     if denied: return denied
-    row = CourseOutcome.query.get(co_id)
-    if not row: return err("Course outcome not found", 404)
-    for k, v in (request.get_json() or {}).items():
-        if hasattr(row, k): setattr(row, k, v)
-    db.session.commit()
-    DB["course_outcomes"] = _db_course_outcomes()
-    return ok(row.to_dict())
+    co = next((x for x in DB["course_outcomes"] if x.get("co_id") == co_id), None)
+    if not co:
+        return err("Course outcome not found", 404)
+    co.update(request.get_json() or {})
+    save_course_outcomes()
+    return ok(co)
 
 # ─────────────────────────────────────────────────────────────
 # ANALYTICS
@@ -1325,90 +1195,19 @@ def get_opportunities():
 def recommended_opportunities(sid):
     s = next((s for s in DB["students"] if s.get("student_id") == sid), None)
     if not s: return err("Student not found", 404)
-
-    cgpa = float(s.get("cgpa", 0) or 0)
-    dept = s.get("department_code", "").upper()
-    sem  = int(s.get("semester", 0) or 0)
-
-    # Real club categories the student belongs to
-    memberships  = [m for m in DB["club_memberships"] if m.get("student_id") == sid]
+    # clubs the student is in → derive interest tags
+    memberships = [m for m in DB["club_memberships"] if m.get("student_id") == sid]
     joined_clubs = [c for c in DB["clubs"] if any(m.get("club_id") == c.get("club_id") for m in memberships)]
-    student_cats = {c.get("club_category", "").lower() for c in joined_clubs}
-
-    # Research papers/projects the student is linked to
-    research_count = sum(
-        1 for r in DB["research"]
-        if sid in r.get("student_ids", "") or sid in r.get("associate_student_ids", "")
-    )
-
-    # Attendance overall %
-    att_rows = [a for a in DB["attendance"] if a.get("student_id") == sid]
-    att_pct  = round(sum(1 for a in att_rows if a.get("status","").lower()=="present") / len(att_rows) * 100, 1) if att_rows else 0
-
-    def _score(base, bonuses):
-        return min(100, round(base + sum(bonuses)))
-
-    tech_dept = dept in ("CS", "IS", "EC", "EE", "ME", "CV", "AI", "DS")
+    cgpa = float(s.get("cgpa", 0) or 0)
     opps = [
-        {
-            "id": "OPP001", "type": "Hackathon", "title": "National Hackathon 2026",
-            "tags": ["DSA", "AI", "Web"], "deadline": "2026-09-07", "prize": "₹1,00,000",
-            "score": _score(60, [
-                15 if tech_dept else 0,
-                10 if any(c in student_cats for c in ("technical", "coding", "ai/ml")) else 0,
-                10 if cgpa >= 8 else (5 if cgpa >= 7 else 0),
-                5  if sem >= 4 else 0,
-            ]),
-        },
-        {
-            "id": "OPP002", "type": "Research", "title": "AI Research Internship — IISc",
-            "tags": ["AI", "Python", "ML"], "deadline": "2026-09-20", "prize": "₹20k/mo stipend",
-            "score": _score(40, [
-                20 if cgpa >= 8.5 else (10 if cgpa >= 7.5 else 0),
-                15 if research_count > 0 else 0,
-                10 if any(c in student_cats for c in ("research", "ai/ml")) else 0,
-                10 if tech_dept else 0,
-            ]),
-        },
-        {
-            "id": "OPP003", "type": "Internship", "title": "SDE Intern — Amazon",
-            "tags": ["DSA", "Java", "Cloud"], "deadline": "2026-09-30", "prize": "₹80k/mo",
-            "score": _score(50, [
-                20 if tech_dept else 0,
-                15 if cgpa >= 8 else (8 if cgpa >= 7 else 0),
-                10 if any(c in student_cats for c in ("technical", "coding")) else 0,
-                5  if sem >= 5 else 0,
-            ]),
-        },
-        {
-            "id": "OPP004", "type": "Club", "title": "Join IEEE Chapter",
-            "tags": ["Electronics", "IoT"], "deadline": "Open", "prize": "Network + Events",
-            "score": _score(50, [
-                20 if dept in ("EC", "EE", "IS", "CS") else 0,
-                15 if "ieee" not in student_cats else -30,  # penalise if already member
-                10 if att_pct >= 75 else 0,
-            ]),
-        },
-        {
-            "id": "OPP005", "type": "Scholarship", "title": "VTU Research Fellowship",
-            "tags": ["Research", "CGPA"], "deadline": "2026-10-15", "prize": "₹25,000/year",
-            "score": _score(30, [
-                30 if cgpa >= 9 else (20 if cgpa >= 8.5 else (10 if cgpa >= 8 else 0)),
-                20 if research_count > 0 else 0,
-                10 if att_pct >= 80 else 0,
-            ]),
-        },
+        {"id":"OPP001","type":"Hackathon",  "title":"National Hackathon 2026",       "tags":["DSA","AI","Web"],   "score":95},
+        {"id":"OPP003","type":"Internship", "title":"SDE Intern — Amazon",           "tags":["DSA","Java"],       "score":88},
+        {"id":"OPP002","type":"Research",   "title":"AI Research Internship — IISc", "tags":["AI","ML","Python"], "score":82 if cgpa >= 8 else 65},
+        {"id":"OPP005","type":"Scholarship","title":"VTU Research Fellowship",       "tags":["CGPA","Research"],  "score":75 if cgpa >= 8.5 else 50},
     ]
-    opps.sort(key=lambda x: -x["score"])
-    return ok({
-        "student":         s.get("full_name"),
-        "cgpa":            cgpa,
-        "dept":            dept,
-        "attendance_pct":  att_pct,
-        "clubs":           [c.get("club_name") for c in joined_clubs],
-        "research_count":  research_count,
-        "recommendations": opps,
-    })
+    return ok({"student":s.get("full_name"), "cgpa":cgpa,
+               "clubs": [c.get("club_name") for c in joined_clubs],
+               "recommendations": opps})
 
 # ─────────────────────────────────────────────────────────────
 # SIMULATOR
@@ -1432,15 +1231,8 @@ def simulate_crowd():
     factor_lib  = 1.0 if  9 <= hour <= 17 else 0.15
     factor_cr   = 1.0 if  9 <= hour <= 17 and day not in ("Saturday","Sunday") else 0.05
 
-    # Use real lib occupancy history to estimate variance instead of random
-    hist = DB["lib_occ_history"]
-    if hist:
-        recent_pcts = [float(h.get("occupancy_percentage", 0)) for h in hist[-12:] if h.get("occupancy_percentage")]
-        hist_factor = (sum(recent_pcts) / len(recent_pcts) / 100) if recent_pcts else 0.6
-    else:
-        hist_factor = 0.6
-    pred_can = min(can_total, int(can_occ  * factor_can  * (0.9 + hist_factor * 0.2)))
-    pred_lib = min(lib_total, int(lib_total * hist_factor * factor_lib))
+    pred_can = min(can_total, int(can_occ  * factor_can  * random.uniform(0.85,1.1)))
+    pred_lib = min(lib_total, int(lib_occ  * factor_lib  * random.uniform(0.85,1.1)))
     pred_cr  = max(0, int((len(DB["classrooms"]) - cr_free) * factor_cr))
 
     rec = ("🍴 Peak canteen time 12–14. Arrive before 11:45."
@@ -1476,32 +1268,16 @@ def simulate_resource():
     body     = request.get_json() or {}
     resource = body.get("resource","library")
     days     = ["Mon","Tue","Wed","Thu","Fri","Sat"]
-    # use real occupancy history if library, else derive from timetable/classrooms
+    # use real occupancy history if library, else synthetic
     if resource == "library":
         hist = DB["lib_occ_history"]
         trend = []
         for i, d in enumerate(days):
             rows = [h for h in hist if i*4 <= hist.index(h) < (i+1)*4] if hist else []
-            pct  = round(sum(float(r.get("occupancy_percentage",0)) for r in rows)/len(rows), 1) if rows else 0
+            pct  = round(sum(float(r.get("occupancy_percentage",0)) for r in rows)/len(rows), 1) if rows else random.randint(40,85)
             trend.append({"day":d,"utilization":pct})
-    elif resource == "classrooms":
-        total_cap = sum(int(r.get("capacity",0)) for r in DB["classrooms"]) or 1
-        trend = []
-        for d in days:
-            occ_cap = sum(
-                int(r.get("capacity",0)) for r in DB["classrooms"]
-                if r.get("status","").lower() == "occupied"
-            )
-            # weight by day (weekends lower)
-            day_factor = 0.2 if d == "Sat" else 1.0
-            trend.append({"day":d,"utilization":round(occ_cap/total_cap*100*day_factor,1)})
-    else:  # canteen
-        can_total = sum(int(t.get("total_seats",0)) for t in DB["canteen_tables"]) or 1
-        can_occ   = sum(int(t.get("occupied_seats",0)) for t in DB["canteen_tables"])
-        base_pct  = round(can_occ/can_total*100, 1)
-        # peak lunch hours → higher mid-week
-        weights   = [0.8, 1.0, 1.0, 0.9, 0.85, 0.4]
-        trend = [{"day":d,"utilization":round(base_pct*w,1)} for d,w in zip(days,weights)]
+    else:
+        trend = [{"day":d,"utilization":random.randint(40,90)} for d in days]
     avg = round(sum(t["utilization"] for t in trend)/len(trend), 1)
     peak = max(trend, key=lambda x: x["utilization"])["day"]
     return ok({"resource":resource,"weekly_trend":trend,"peak_day":peak,"avg_utilization":avg})
@@ -1529,7 +1305,7 @@ def _build_context_snippet():
 
 def _ollama(user_message, uid="", role="student"):
     """
-    Send message to local Ollama instance via http.client.
+    Send message to local Ollama instance.
     Returns response text string, or None if Ollama is unavailable.
     """
     system_prompt = (
@@ -1544,19 +1320,15 @@ def _ollama(user_message, uid="", role="student"):
         "stream": False,
     }).encode()
     try:
-        parsed   = urllib.parse.urlparse(OLLAMA_URL)
-        host     = parsed.hostname or "localhost"
-        port     = parsed.port or 11434
-        use_ssl  = parsed.scheme == "https"
-        ConnCls  = http.client.HTTPSConnection if use_ssl else http.client.HTTPConnection
-        conn     = ConnCls(host, port, timeout=15)
-        conn.request("POST", "/api/generate",
-                     body=payload,
-                     headers={"Content-Type": "application/json"})
-        resp   = conn.getresponse()
-        result = json.loads(resp.read().decode())
-        conn.close()
-        return result.get("response", "").strip() or None
+        req = urllib.request.Request(
+            f"{OLLAMA_URL}/api/generate",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            result = json.loads(resp.read().decode())
+            return result.get("response", "").strip() or None
     except Exception as e:
         print(f"[WARN] Ollama unavailable ({OLLAMA_URL}): {e}")
         return None
@@ -1726,13 +1498,10 @@ def _genie(query, uid, role):
         "type": "help"
     }
 
-CAMPUS_LAT = float(os.environ.get("CAMPUS_LAT", "12.9078"))
-CAMPUS_LNG = float(os.environ.get("CAMPUS_LNG", "77.4975"))
-
 @app.route("/api/campusverse/map", methods=["GET"])
 def campus_map():
     return ok({"buildings": DB["buildings"],
-               "center":{"lat": CAMPUS_LAT, "lng": CAMPUS_LNG}})
+               "center":{"lat":12.9078,"lng":77.4975}})
 
 # ─────────────────────────────────────────────────────────────
 # HEALTH
@@ -1763,103 +1532,10 @@ def health():
     })
 
 # ─────────────────────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────
-# COURSES  (derived from timetable + attendance data)
-# ─────────────────────────────────────────────────────────────
-@app.route("/api/courses", methods=["GET"])
-def get_courses():
-    dept = request.args.get("dept")
-    sem  = request.args.get("semester")
-    # Build unique course list from attendance (richest source)
-    seen = {}
-    for row in DB["attendance"]:
-        cc = row.get("course_code", "")
-        if not cc or cc in seen:
-            continue
-        if dept and row.get("department_code", "") != dept:
-            continue
-        if sem and row.get("semester", "") != sem:
-            continue
-        seen[cc] = {
-            "course_code":      cc,
-            "course_name":      row.get("course_name", ""),
-            "faculty_id":       row.get("faculty_id", ""),
-            "department_code":  row.get("department_code", ""),
-            "semester":         row.get("semester", ""),
-            "section":          row.get("section", ""),
-        }
-    # Supplement with timetable for any codes not in attendance
-    for row in DB["timetable"]:
-        cc = row.get("course_code", "") or row.get("subject", "")
-        if not cc or cc in seen:
-            continue
-        if dept and row.get("branch", "").upper() != dept.upper():
-            continue
-        if sem and row.get("semester", "") != sem:
-            continue
-        seen[cc] = {
-            "course_code":     cc,
-            "course_name":     row.get("subject", cc),
-            "faculty_id":      row.get("faculty_id", ""),
-            "department_code": row.get("branch", ""),
-            "semester":        row.get("semester", ""),
-            "section":         row.get("section", ""),
-        }
-    return ok(sorted(seen.values(), key=lambda x: (x["department_code"], x["semester"], x["course_code"])))
-
-
-# ─────────────────────────────────────────────────────────────
-# CO ATTAINMENT  (calculated from marks)
-# ─────────────────────────────────────────────────────────────
-@app.route("/api/co-attainment", methods=["GET"])
-def get_co_attainment():
-    """
-    For each course outcome, compute attainment level based on
-    how many students scored >= 60% of max_marks in that course.
-    Attainment levels: 3 (>=70%), 2 (>=60%), 1 (>=50%), 0 (<50%)
-    """
-    course_code = request.args.get("course_code")
-    cos = DB["course_outcomes"]
-    if course_code:
-        cos = [c for c in cos if c.get("course_code") == course_code]
-    if not cos:
-        return ok([])
-
-    # Pre-group marks by course_code
-    marks_by_course = {}
-    for m in DB["marks"]:
-        cc = m.get("course_code", "")
-        if cc not in marks_by_course:
-            marks_by_course[cc] = []
-        marks_by_course[cc].append(m)
-
-    result = []
-    for co in cos:
-        cc       = co.get("course_code", "")
-        co_marks = marks_by_course.get(cc, [])
-        if not co_marks:
-            result.append({**co, "attainment_level": 0, "students_assessed": 0,
-                           "students_passed": 0, "attainment_pct": 0.0})
-            continue
-        max_m    = float(co_marks[0].get("max_marks", 50) or 50)
-        threshold_60 = max_m * 0.60
-        passed   = sum(1 for m in co_marks if float(m.get("total", 0) or 0) >= threshold_60)
-        pct      = round(passed / len(co_marks) * 100, 1)
-        level    = 3 if pct >= 70 else (2 if pct >= 60 else (1 if pct >= 50 else 0))
-        result.append({
-            **co,
-            "attainment_level":   level,
-            "students_assessed":  len(co_marks),
-            "students_passed":    passed,
-            "attainment_pct":     pct,
-        })
-    return ok(result)
-
-
 if __name__ == "__main__":
     _debug = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
     _host  = os.environ.get("FLASK_HOST", "0.0.0.0")
-    _port  = int(os.environ.get("DATABRICKS_APP_PORT", os.environ.get("FLASK_PORT", "8000")))
+    _port  = int(os.environ.get("DATABRICKS_APP_PORT", os.environ.get("FLASK_PORT", "5000")))
     print(f"[>>] CampusVerse AI+ running -> http://{_host}:{_port}")
     print("     Frontend         -> http://localhost:5173")
     app.run(debug=_debug, host=_host, port=_port)
