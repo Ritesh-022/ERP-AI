@@ -11,7 +11,7 @@ from datetime import datetime
 import csv, os, json, random, io, traceback, http.client, urllib.parse
 
 app = Flask(__name__)
-CORS(app, origins=["http://localhost:5173", "http://localhost:3000"])
+CORS(app, origins="*")
 
 # ─────────────────────────────────────────────────────────────
 # SQLALCHEMY  (SQLite — campusverse.db next to app.py)
@@ -1858,8 +1858,8 @@ def get_co_attainment():
 
 if __name__ == "__main__":
     _debug = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
-    _host  = os.environ.get("FLASK_HOST", "127.0.0.1")
-    _port  = int(os.environ.get("FLASK_PORT", "5000"))
+    _host  = os.environ.get("FLASK_HOST", "0.0.0.0")
+    _port  = int(os.environ.get("DATABRICKS_APP_PORT", os.environ.get("FLASK_PORT", "8000")))
     print(f"[>>] CampusVerse AI+ running -> http://{_host}:{_port}")
     print("     Frontend         -> http://localhost:5173")
     app.run(debug=_debug, host=_host, port=_port)
