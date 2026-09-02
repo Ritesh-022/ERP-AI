@@ -7,6 +7,7 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell,
 } from 'recharts'
+import { AlertTriangle, TrendingUp, Clock, BookOpen } from 'lucide-react'
 
 const COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6','#14b8a6']
 
@@ -61,7 +62,7 @@ export default function CampusAnalytics() {
       <CVSidebar />
       <div className="dashboard-content">
         <div className="page-header">
-          <h1>📊 Campus Analytics</h1>
+          <h1>Campus Analytics</h1>
           <p>Data-driven insights across all campus dimensions</p>
         </div>
 
@@ -160,13 +161,13 @@ export default function CampusAnalytics() {
             <h2>AI Insights</h2>
             <div style={{ display:'flex', flexDirection:'column', gap:'0.75rem' }}>
               {[
-                { icon:'⚠️', color:'#fef3c7', border:'#fde68a', text:'74 students across departments have attendance below 75%. Immediate intervention recommended.' },
-                { icon:'📈', color:'#d1fae5', border:'#6ee7b7', text:'IS department has the highest avg attendance (87%). CS close behind at 83%.' },
-                { icon:'🕐', color:'#ede9fe', border:'#c4b5fd', text:'Canteen peak load occurs 12:00–14:00. Consider staggered lunch breaks for sections.' },
-                { icon:'📚', color:'#dbeafe', border:'#93c5fd', text:'Library utilization peaks on Wednesdays. Consider extending hours on that day.' },
+                { Icon: AlertTriangle, color:'#fef3c7', border:'#fde68a', iconColor:'#92400e', text:'74 students across departments have attendance below 75%. Immediate intervention recommended.' },
+                { Icon: TrendingUp,    color:'#d1fae5', border:'#6ee7b7', iconColor:'#065f46', text:'IS department has the highest avg attendance (87%). CS close behind at 83%.' },
+                { Icon: Clock,         color:'#ede9fe', border:'#c4b5fd', iconColor:'#4c1d95', text:'Canteen peak load occurs 12:00–14:00. Consider staggered lunch breaks for sections.' },
+                { Icon: BookOpen,      color:'#dbeafe', border:'#93c5fd', iconColor:'#1e40af', text:'Library utilization peaks on Wednesdays. Consider extending hours on that day.' },
               ].map((ins,i) => (
                 <div key={i} style={{ padding:'0.85rem', background:ins.color, border:`1px solid ${ins.border}`, borderRadius:'0.5rem', display:'flex', gap:'0.6rem', alignItems:'flex-start' }}>
-                  <span style={{ fontSize:'1.1rem', flexShrink:0 }}>{ins.icon}</span>
+                  <ins.Icon size={16} color={ins.iconColor} style={{flexShrink:0,marginTop:2}}/>
                   <p style={{ fontSize:'0.875rem', lineHeight:1.5 }}>{ins.text}</p>
                 </div>
               ))}

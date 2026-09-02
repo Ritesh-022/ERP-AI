@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, GraduationCap } from 'lucide-react'
 import { useState } from 'react'
 
 
@@ -11,7 +11,7 @@ export default function Navbar({ showERPButton = true }) {
     <nav className="navbar">
       <div className="navbar-container">
         <div className="navbar-brand" onClick={() => navigate('/')}>
-          <div className="brand-icon">🎓</div>
+          <div className="brand-icon"><GraduationCap size={22} /></div>
           <span className="brand-name">CampusVerse</span>
         </div>
 

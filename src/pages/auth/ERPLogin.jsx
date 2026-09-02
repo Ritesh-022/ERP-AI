@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
+import { GraduationCap } from 'lucide-react'
 
 
 export default function ERPLogin() {
@@ -19,7 +20,7 @@ export default function ERPLogin() {
     <div className="erp-login-page">
       <div className="erp-login-container">
         <div className="erp-login-header">
-          <div className="erp-logo">🎓</div>
+          <div className="erp-logo"><GraduationCap size={40} /></div>
           <h1>CampusVerse ERP</h1>
           <p>Select your role to continue</p>
         </div>

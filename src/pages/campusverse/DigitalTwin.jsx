@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { CVSidebar } from './GenieChat'
 import api from '../../api/client'
-
+import { BookOpen, UtensilsCrossed, FlaskConical, Building2, Map } from 'lucide-react'
 
 
 const BUILDINGS = [
@@ -12,6 +12,13 @@ const BUILDINGS = [
   { id:'BLD005', name:'Canteen',     floors:1, classrooms:0,  labs:0,  occ:80 },
   { id:'BLD006', name:'Lab Block',   floors:4, classrooms:0,  labs:12, occ:58 },
 ]
+
+function getBuildingIcon(name) {
+  if (name.includes('Library')) return <BookOpen size={24} color="var(--primary-color)" />
+  if (name.includes('Canteen')) return <UtensilsCrossed size={24} color="var(--primary-color)" />
+  if (name.includes('Lab'))     return <FlaskConical size={24} color="var(--primary-color)" />
+  return <Building2 size={24} color="var(--primary-color)" />
+}
 
 function occColor(pct) {
   if (pct >= 80) return '#ef4444'
@@ -39,7 +46,7 @@ export default function DigitalTwin() {
       <CVSidebar />
       <div className="dashboard-content">
         <div className="page-header">
-          <h1>🗺️ Campus Digital Twin</h1>
+          <h1>Campus Digital Twin</h1>
           <p>Interactive real-time campus map and occupancy viewer</p>
         </div>
 
@@ -51,9 +58,9 @@ export default function DigitalTwin() {
               <div key={b.id} className={`cv-building-card ${selected?.id === b.id ? 'active' : ''}`}
                 onClick={() => loadBuilding(b)}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'0.75rem' }}>
-                  <span style={{ fontSize:'1.5rem' }}>
-                    {b.name.includes('Library')?'📚':b.name.includes('Canteen')?'🍴':b.name.includes('Lab')?'🔬':'🏫'}
-                  </span>
+                  <div style={{ display:'flex', alignItems:'center' }}>
+                    {getBuildingIcon(b.name)}
+                  </div>
                   <span className={`badge ${b.occ>=80?'badge-red':b.occ>=60?'badge-yellow':b.occ>=40?'badge-blue':'badge-green'}`}>
                     {b.occ}%
                   </span>
@@ -115,7 +122,7 @@ export default function DigitalTwin() {
         <div className="dashboard-section">
           <h2>Campus Map</h2>
           <div style={{ background:'linear-gradient(135deg, #e0e7ff, #ede9fe)', borderRadius:'0.75rem', minHeight:320, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:'1rem' }}>
-            <div style={{ fontSize:'3rem' }}>🗺️</div>
+            <Map size={48} color="var(--primary-color)" />
             <p style={{ fontWeight:600, color:'var(--primary-color)' }}>Interactive Campus Map</p>
             <p style={{ color:'var(--text-secondary)', fontSize:'0.875rem', textAlign:'center', maxWidth:400 }}>
               Connect Mapbox or Leaflet to render an interactive map with real building markers, occupancy heat overlays, and click-to-inspect rooms.

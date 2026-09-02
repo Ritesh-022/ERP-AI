@@ -35,11 +35,6 @@ instance/
 flask_session/
 .webassets-cache
 
-# ── Database files ────────────────────────────
-*.db
-*.sqlite
-*.sqlite3
-
 # ── Logs ──────────────────────────────────────
 logs/
 *.log

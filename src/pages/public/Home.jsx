@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../../components/Navbar'
+import { BookOpen, Bot, Map, BarChart3, GraduationCap, Users, Settings } from 'lucide-react'
 
 
 export default function Home() {
@@ -34,22 +35,22 @@ export default function Home() {
         <h2>Why CampusVerse?</h2>
         <div className="features-grid">
           <div className="feature-card">
-            <div className="feature-icon">📚</div>
+            <div className="feature-icon"><BookOpen size={28} /></div>
             <h3>Smart Campus</h3>
             <p>Real-time occupancy monitoring for classrooms, library, and canteens</p>
           </div>
           <div className="feature-card">
-            <div className="feature-icon">🤖</div>
+            <div className="feature-icon"><Bot size={28} /></div>
             <h3>AI-Powered</h3>
             <p>Ask Genie anything about campus and get instant insights</p>
           </div>
           <div className="feature-card">
-            <div className="feature-icon">🗺️</div>
+            <div className="feature-icon"><Map size={28} /></div>
             <h3>Digital Twin</h3>
             <p>Visualize campus resources in real-time</p>
           </div>
           <div className="feature-card">
-            <div className="feature-icon">📊</div>
+            <div className="feature-icon"><BarChart3 size={28} /></div>
             <h3>Analytics</h3>
             <p>Data-driven campus insights and utilization analytics</p>
           </div>
@@ -60,15 +61,15 @@ export default function Home() {
         <h2>Three Portals, One Ecosystem</h2>
         <div className="portals-grid">
           <div className="portal-box student">
-            <h3>🎓 Student Portal</h3>
+            <h3><GraduationCap size={18} style={{verticalAlign:'middle',marginRight:'0.4rem'}}/>Student Portal</h3>
             <p>Track attendance, view timetables, find study spaces, and connect with campus opportunities</p>
           </div>
           <div className="portal-box faculty">
-            <h3>👨‍🏫 Faculty Portal</h3>
+            <h3><Users size={18} style={{verticalAlign:'middle',marginRight:'0.4rem'}}/>Faculty Portal</h3>
             <p>Manage classes, track attendance, oversee research, and collaborate with students</p>
           </div>
           <div className="portal-box admin">
-            <h3>⚙️ Admin Portal</h3>
+            <h3><Settings size={18} style={{verticalAlign:'middle',marginRight:'0.4rem'}}/>Admin Portal</h3>
             <p>Monitor campus occupancy, manage resources, and make data-driven decisions</p>
           </div>
         </div>

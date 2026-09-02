@@ -38,7 +38,7 @@ export default function FacultyDashboard() {
       <FacultySidebar />
       <div className="dashboard-content">
         <div className="dashboard-header">
-          <h1>Good Morning, {user?.name?.split(' ').slice(-1)[0] || 'Professor'} 👋</h1>
+          <h1>Good Morning, {user?.name?.split(' ').slice(-1)[0] || 'Professor'}</h1>
           <p>Your teaching dashboard — {user?.dept || ''}</p>
         </div>
 

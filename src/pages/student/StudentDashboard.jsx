@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Calendar, BookOpen, Users, BarChart3, Bell, Brain } from 'lucide-react'
+import { Calendar, BookOpen, Users, BarChart3, Bell, Brain, Library, UtensilsCrossed, Building2 } from 'lucide-react'
 import StudentSidebar from '../../components/StudentSidebar'
 import StatCard from '../../components/StatCard'
 import { useAuth } from '../../context/AuthContext'
@@ -59,7 +59,7 @@ export default function StudentDashboard() {
       <div className="dashboard-content">
 
         <div className="dashboard-header">
-          <h1>Good Morning, {user?.name?.split(' ')[0] || 'Student'} 👋</h1>
+          <h1>Good Morning, {user?.name?.split(' ')[0] || 'Student'}</h1>
           <p>Here's your campus snapshot for today</p>
         </div>
 
@@ -111,21 +111,21 @@ export default function StudentDashboard() {
           <h2>Campus Live</h2>
           <div className="campus-live-grid">
             <div className="live-card">
-              <div className="live-icon">📚</div>
+              <div className="live-icon"><BookOpen size={22} /></div>
               <div className="live-info">
                 <p className="live-name">Library</p>
                 <p className="live-status">{loading ? '…' : `${libPct}% occupied`}</p>
               </div>
             </div>
             <div className="live-card">
-              <div className="live-icon">🍴</div>
+              <div className="live-icon"><UtensilsCrossed size={22} /></div>
               <div className="live-info">
                 <p className="live-name">Canteen</p>
                 <p className="live-status">{loading ? '…' : `${canPct}% occupied`}</p>
               </div>
             </div>
             <div className="live-card">
-              <div className="live-icon">🏫</div>
+              <div className="live-icon"><Building2 size={22} /></div>
               <div className="live-info">
                 <p className="live-name">Classrooms</p>
                 <p className="live-status">Live data</p>
@@ -168,7 +168,7 @@ export default function StudentDashboard() {
             <button className="action-btn" onClick={() => navigate('/student/attendance')}>My Attendance</button>
             <button className="action-btn" onClick={() => navigate('/student/marks')}>My Marks</button>
             <button className="action-btn" onClick={() => navigate('/student/library')}>Library Seats</button>
-            <button className="action-btn" onClick={() => navigate('/campusverse')}>Ask Genie 🤖</button>
+            <button className="action-btn" onClick={() => navigate('/campusverse')}>Ask Genie</button>
           </div>
         </section>
 

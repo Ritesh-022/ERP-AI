@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
-import { Send, Brain, Map, Target, BarChart3, Zap } from 'lucide-react'
+import { Send, Brain, Map, Target, BarChart3, Zap, Bot } from 'lucide-react'
 
 
 
@@ -58,7 +58,7 @@ export { CVSidebar }
 export default function GenieChat() {
   const { user } = useAuth()
   const [messages, setMessages] = useState([
-    { role:'bot', text:"Hi! I'm **CampusVerse Genie** 🤖 — powered by your campus data.\n\nAsk me anything about attendance, classrooms, canteens, events, marks, and more.", time: new Date().toLocaleTimeString() }
+    { role:'bot', text:"Hi! I'm **CampusVerse Genie** — powered by your campus data.\n\nAsk me anything about attendance, classrooms, canteens, events, marks, and more.", time: new Date().toLocaleTimeString() }
   ])
   const [input,   setInput]   = useState('')
   const [loading, setLoading] = useState(false)
@@ -76,7 +76,7 @@ export default function GenieChat() {
       const res = await api.genieChat(msg, user?.id || '', user?.role || 'student')
       setMessages(prev => [...prev, { role:'bot', text: res.response, data: res.data, type: res.type, time: new Date().toLocaleTimeString() }])
     } catch {
-      setMessages(prev => [...prev, { role:'bot', text:'⚠️ Could not connect to backend. Start `app.py` to enable live queries.', time: new Date().toLocaleTimeString() }])
+      setMessages(prev => [...prev, { role:'bot', text:'Could not connect to backend. Start `app.py` to enable live queries.', time: new Date().toLocaleTimeString() }])
     } finally {
       setLoading(false)
     }
@@ -92,7 +92,7 @@ export default function GenieChat() {
 
         <div className="cv-chat-header">
           <div style={{ display:'flex', alignItems:'center', gap:'0.75rem' }}>
-            <div className="cv-genie-avatar">🤖</div>
+            <div className="cv-genie-avatar"><Bot size={22} /></div>
             <div>
               <h2 style={{ margin:0, fontSize:'1.1rem' }}>CampusVerse Genie</h2>
               <p style={{ margin:0, fontSize:'0.8rem', opacity:0.8 }}>Powered by campus data · Natural language queries</p>
@@ -104,7 +104,7 @@ export default function GenieChat() {
         <div className="cv-chat-messages">
           {messages.map((m, i) => (
             <div key={i} className={`cv-msg-row ${m.role}`}>
-              {m.role === 'bot' && <div className="cv-msg-avatar">🤖</div>}
+              {m.role === 'bot' && <div className="cv-msg-avatar"><Bot size={18} /></div>}
               <div>
                 <div className={`chat-bubble ${m.role}`}
                   dangerouslySetInnerHTML={{ __html: renderText(m.text) }} />
@@ -114,7 +114,7 @@ export default function GenieChat() {
           ))}
           {loading && (
             <div className="cv-msg-row bot">
-              <div className="cv-msg-avatar">🤖</div>
+              <div className="cv-msg-avatar"><Bot size={18} /></div>
               <div className="chat-bubble bot cv-typing">
                 <span /><span /><span />
               </div>

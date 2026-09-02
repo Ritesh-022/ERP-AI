@@ -32,7 +32,7 @@ export default function AdminDashboard() {
       <AdminSidebar />
       <div className="dashboard-content">
         <div className="dashboard-header">
-          <h1>Campus Overview 🏫</h1>
+          <h1>Campus Overview</h1>
           <p>Real-time campus intelligence · Data from CSV</p>
         </div>
 

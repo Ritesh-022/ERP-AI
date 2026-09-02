@@ -4,7 +4,7 @@ import api from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 
 
-import { Target, Star, Clock, Trophy } from 'lucide-react'
+import { Target, Star, Clock, Trophy, Cpu, Briefcase, FlaskConical, GraduationCap, Users } from 'lucide-react'
 
 const FALLBACK_OPPS = [
   { id:'OPP001', type:'Hackathon',   title:'National Hackathon 2026',       tags:['DSA','AI','Web'],    deadline:'2026-09-07', prize:'₹1,00,000',     score:95 },
@@ -19,8 +19,9 @@ const typeColors = {
   Research:'badge-purple', Scholarship:'badge-blue', Club:'badge-yellow',
 }
 
-const typeIcons = {
-  Hackathon:'🏆', Internship:'💼', Research:'🔬', Scholarship:'🎓', Club:'👥',
+const typeIconComponents = {
+  Hackathon: Trophy, Internship: Briefcase, Research: FlaskConical,
+  Scholarship: GraduationCap, Club: Users,
 }
 
 export default function OpportunityMatcher() {
@@ -47,7 +48,7 @@ export default function OpportunityMatcher() {
       <CVSidebar />
       <div className="dashboard-content">
         <div className="page-header">
-          <h1>🎯 Opportunity Matcher</h1>
+          <h1>Opportunity Matcher</h1>
           <p>AI-recommended hackathons, internships, research and clubs based on your profile</p>
         </div>
 
@@ -76,7 +77,9 @@ export default function OpportunityMatcher() {
             {filtered.map((o, i) => (
               <div key={o.id} className="card" style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:'1rem', flexWrap:'wrap' }}>
                 <div style={{ display:'flex', gap:'1rem', alignItems:'flex-start', flex:1 }}>
-                  <div style={{ fontSize:'2rem', minWidth:48, textAlign:'center' }}>{typeIcons[o.type] || '📌'}</div>
+                  <div style={{ fontSize:'2rem', minWidth:48, textAlign:'center', display:'flex', alignItems:'center', justifyContent:'center' }}>
+                  {(() => { const I = typeIconComponents[o.type]; return I ? <I size={28} color="var(--primary-color)" /> : <Target size={28} /> })()} 
+                </div>
                   <div style={{ flex:1 }}>
                     <div style={{ display:'flex', gap:'0.5rem', alignItems:'center', marginBottom:'0.4rem', flexWrap:'wrap' }}>
                       <span style={{ fontWeight:700, fontSize:'1rem' }}>{o.title}</span>

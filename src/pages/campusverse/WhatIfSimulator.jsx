@@ -3,7 +3,7 @@ import { CVSidebar } from './GenieChat'
 import api from '../../api/client'
 
 
-import { Zap, Play } from 'lucide-react'
+import { Zap, Play, Users, Building2, BarChart3, CheckCircle, AlertTriangle, UtensilsCrossed, BookOpen } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 
 export default function WhatIfSimulator() {
@@ -82,9 +82,9 @@ export default function WhatIfSimulator() {
   }
 
   const tabs = [
-    { key:'crowd',    label:'Crowd Simulator',       icon:'👥' },
-    { key:'room',     label:'Room Demand',            icon:'🏫' },
-    { key:'resource', label:'Resource Utilization',   icon:'📊' },
+    { key:'crowd',    label:'Crowd Simulator',       icon: Users     },
+    { key:'room',     label:'Room Demand',            icon: Building2 },
+    { key:'resource', label:'Resource Utilization',   icon: BarChart3 },
   ]
 
   return (
@@ -92,18 +92,21 @@ export default function WhatIfSimulator() {
       <CVSidebar />
       <div className="dashboard-content">
         <div className="page-header">
-          <h1>🔮 What-If Simulator</h1>
+          <h1>What-If Simulator</h1>
           <p>Model crowd patterns, room demand, and resource utilization scenarios</p>
         </div>
 
         {/* Tab bar */}
         <div style={{ display:'flex', gap:'0.5rem', marginBottom:'1.5rem', flexWrap:'wrap' }}>
-          {tabs.map(t => (
-            <button key={t.key} onClick={() => setActiveTab(t.key)}
-              className={`btn ${activeTab === t.key ? 'btn-primary' : 'btn-secondary'}`}>
-              {t.icon} {t.label}
-            </button>
-          ))}
+          {tabs.map(t => {
+            const Icon = t.icon
+            return (
+              <button key={t.key} onClick={() => setActiveTab(t.key)}
+                className={`btn ${activeTab === t.key ? 'btn-primary' : 'btn-secondary'}`}>
+                <Icon size={15} style={{verticalAlign:'middle',marginRight:'0.35rem'}}/>{t.label}
+              </button>
+            )
+          })}
         </div>
 
         {/* ── Crowd Simulator ── */}
@@ -140,14 +143,14 @@ export default function WhatIfSimulator() {
                   </h3>
                   <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'1rem', marginBottom:'1.25rem' }}>
                     {[
-                      { label:'Canteen',    val:crowdResult.predictions.canteen,    max:320, icon:'🍴' },
-                      { label:'Library',    val:crowdResult.predictions.library,    max:240, icon:'📚' },
-                      { label:'Classrooms', val:crowdResult.predictions.classrooms, max:30,  icon:'🏫' },
+                      { label:'Canteen',    val:crowdResult.predictions.canteen,    max:320, Icon: UtensilsCrossed },
+                      { label:'Library',    val:crowdResult.predictions.library,    max:240, Icon: BookOpen        },
+                      { label:'Classrooms', val:crowdResult.predictions.classrooms, max:30,  Icon: Building2       },
                     ].map((p,i) => {
                       const pct = Math.round((p.val/p.max)*100)
                       return (
                         <div key={i} style={{ background:'white', padding:'1rem', borderRadius:'0.5rem', textAlign:'center', boxShadow:'0 1px 3px rgba(0,0,0,0.08)' }}>
-                          <div style={{ fontSize:'1.75rem' }}>{p.icon}</div>
+                          <div style={{ display:'flex', justifyContent:'center', marginBottom:'0.5rem' }}><p.Icon size={28} color="var(--primary-color)" /></div>
                           <p style={{ fontWeight:700, fontSize:'1.5rem', color:'var(--primary-color)' }}>{p.val}</p>
                           <p style={{ fontSize:'0.8rem', color:'var(--text-secondary)', marginBottom:'0.5rem' }}>{p.label}</p>
                           <div className="progress-bar">
@@ -215,12 +218,14 @@ export default function WhatIfSimulator() {
                     <p style={{ color:'var(--text-secondary)', fontSize:'0.85rem' }}>Rooms Available</p>
                   </div>
                 </div>
-                <div style={{ display:'flex', alignItems:'flex-start', gap:'0.5rem', padding:'0.75rem', background:'white', borderRadius:'0.5rem' }}>
-                  <span style={{ fontSize:'1.1rem' }}>{roomResult.sufficient ? '✅' : '⚠️'}</span>
-                  <p style={{ fontWeight:500, fontSize:'0.9rem', color: roomResult.sufficient ? '#065f46' : '#991b1b' }}>
-                    {roomResult.suggestion}
-                  </p>
-                </div>
+                  <div style={{ display:'flex', alignItems:'flex-start', gap:'0.5rem', padding:'0.75rem', background:'white', borderRadius:'0.5rem' }}>
+                    {roomResult.sufficient
+                      ? <CheckCircle size={18} color="#065f46" style={{flexShrink:0,marginTop:2}}/>
+                      : <AlertTriangle size={18} color="#991b1b" style={{flexShrink:0,marginTop:2}}/>}
+                    <p style={{ fontWeight:500, fontSize:'0.9rem', color: roomResult.sufficient ? '#065f46' : '#991b1b' }}>
+                      {roomResult.suggestion}
+                    </p>
+                  </div>
               </div>
             )}
           </div>
