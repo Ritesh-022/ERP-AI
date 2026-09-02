@@ -1,0 +1,75 @@
+.occupancy-card {
+  background: white;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+  transition: all 0.3s ease;
+}
+
+.occupancy-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+}
+
+.occupancy-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.occupancy-header h3 {
+  font-size: 1.1rem;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.occupancy-header svg {
+  color: var(--text-secondary);
+}
+
+.occupancy-stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.occupancy-number {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.occupancy-percentage {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.occupancy-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--border-color);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.occupancy-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.occupancy-blue .occupancy-fill {
+  background: linear-gradient(90deg, #3b82f6, #2563eb);
+}
+
+.occupancy-green .occupancy-fill {
+  background: linear-gradient(90deg, #10b981, #059669);
+}
+
+.occupancy-orange .occupancy-fill {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
