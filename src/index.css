@@ -48,4 +48,4 @@ input, select, textarea {
   font-family: inherit;
 }
 
-
+@import './styles/global.css';
