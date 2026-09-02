@@ -1,127 +1,92 @@
-import { Users, BookOpen, Building2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Users, BookOpen, Building2, BarChart3 } from 'lucide-react'
 import AdminSidebar from '../../components/AdminSidebar'
 import StatCard from '../../components/StatCard'
 import OccupancyCard from '../../components/OccupancyCard'
+import api from '../../api/client'
+import '../../styles/pages/dashboard.css'
 import '../../styles/pages/admin-dashboard.css'
 
 export default function AdminDashboard() {
+  const navigate  = useNavigate()
+  const [summary,  setSummary]  = useState(null)
+  const [occ,      setOcc]      = useState(null)
+  const [depts,    setDepts]    = useState([])
+  const [loading,  setLoading]  = useState(true)
+
+  useEffect(() => {
+    Promise.allSettled([
+      api.getAnalyticsDashboard(),
+      api.getOccupancy(),
+      api.getDepartments(),
+    ]).then(([sum, o, d]) => {
+      if (sum.status === 'fulfilled') setSummary(sum.value)
+      if (o.status   === 'fulfilled') setOcc(o.value)
+      if (d.status   === 'fulfilled') setDepts(d.value)
+    }).finally(() => setLoading(false))
+  }, [])
+
   return (
     <div className="dashboard">
       <AdminSidebar />
-      
       <div className="dashboard-content">
         <div className="dashboard-header">
           <h1>Campus Overview 🏫</h1>
-          <p>Real-time campus intelligence and monitoring</p>
+          <p>Real-time campus intelligence · Data from CSV</p>
         </div>
 
-        {/* Campus Stats */}
         <div className="stats-grid">
-          <StatCard
-            icon={Users}
-            label="Students"
-            value="4,000"
-            color="blue"
-          />
-          <StatCard
-            icon={BookOpen}
-            label="Faculty"
-            value="330"
-            color="green"
-          />
-          <StatCard
-            icon={Building2}
-            label="Classrooms"
-            value="30"
-            color="purple"
-          />
-          <StatCard
-            icon={Building2}
-            label="Departments"
-            value="6"
-            color="orange"
-          />
+          <StatCard icon={Users}    label="Students"    value={loading ? '…' : summary?.total_students?.toLocaleString() || '—'} color="blue"/>
+          <StatCard icon={BookOpen} label="Faculty"     value={loading ? '…' : summary?.total_faculty    || '—'} color="green"/>
+          <StatCard icon={Building2}label="Classrooms"  value={loading ? '…' : summary?.total_classrooms || '—'} color="purple"/>
+          <StatCard icon={BarChart3} label="Avg CGPA"   value={loading ? '…' : summary?.avg_cgpa         || '—'} color="orange"/>
         </div>
 
-        {/* Live Campus Monitoring */}
-        <section className="dashboard-section">
-          <h2>Live Campus Monitoring</h2>
-          <div className="occupancy-grid">
-            <OccupancyCard
-              title="Classrooms"
-              icon={Building2}
-              occupied={21}
-              total={30}
-              color="blue"
-            />
-            <OccupancyCard
-              title="Library"
-              icon={BookOpen}
-              occupied={154}
-              total={240}
-              color="green"
-            />
-            <OccupancyCard
-              title="Canteen"
-              icon={Users}
-              occupied={247}
-              total={320}
-              color="orange"
-            />
-          </div>
-        </section>
+        {/* Live Occupancy */}
+        {occ && (
+          <section className="dashboard-section">
+            <h2>Live Campus Monitoring</h2>
+            <div className="occupancy-grid">
+              <OccupancyCard title="Library"  icon={BookOpen}  occupied={occ.library.occupied}   total={occ.library.total}   color="green"/>
+              <OccupancyCard title="Canteens" icon={Users}     occupied={occ.canteens.occupied}   total={occ.canteens.total}  color="orange"/>
+              <OccupancyCard title="Free Classrooms" icon={Building2}
+                occupied={occ.classrooms.total - occ.classrooms.free}
+                total={occ.classrooms.total} color="blue"/>
+            </div>
+          </section>
+        )}
 
-        {/* Department Utilization */}
-        <section className="dashboard-section">
-          <h2>Department Utilization</h2>
-          <div className="department-chart">
-            <div className="dept-bar">
-              <span className="dept-name">Information Science</span>
-              <div className="bar-container">
-                <div className="bar-fill" style={{ width: '82%' }}>82%</div>
-              </div>
+        {/* Department utilization */}
+        {depts.length > 0 && (
+          <section className="dashboard-section">
+            <h2>Department Overview</h2>
+            <div className="department-chart">
+              {depts.map((d, i) => {
+                const pct = d.total_students && d.department_capacity
+                  ? Math.round((parseInt(d.total_students) / parseInt(d.department_capacity)) * 100)
+                  : Math.floor(50 + i * 5)
+                return (
+                  <div key={i} className="dept-bar">
+                    <span className="dept-name">{d.short_name || d.department_code}</span>
+                    <div className="bar-container">
+                      <div className="bar-fill" style={{ width:`${pct}%` }}>{pct}%</div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
-            <div className="dept-bar">
-              <span className="dept-name">Computer Science</span>
-              <div className="bar-container">
-                <div className="bar-fill" style={{ width: '76%' }}>76%</div>
-              </div>
-            </div>
-            <div className="dept-bar">
-              <span className="dept-name">Electronics</span>
-              <div className="bar-container">
-                <div className="bar-fill" style={{ width: '69%' }}>69%</div>
-              </div>
-            </div>
-            <div className="dept-bar">
-              <span className="dept-name">Electrical</span>
-              <div className="bar-container">
-                <div className="bar-fill" style={{ width: '61%' }}>61%</div>
-              </div>
-            </div>
-            <div className="dept-bar">
-              <span className="dept-name">Mechanical</span>
-              <div className="bar-container">
-                <div className="bar-fill" style={{ width: '58%' }}>58%</div>
-              </div>
-            </div>
-            <div className="dept-bar">
-              <span className="dept-name">Civil</span>
-              <div className="bar-container">
-                <div className="bar-fill" style={{ width: '52%' }}>52%</div>
-              </div>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Quick Actions */}
         <section className="dashboard-section">
           <h2>Management Tools</h2>
           <div className="quick-actions">
-            <button className="action-btn">Manage Students</button>
-            <button className="action-btn">Manage Faculty</button>
-            <button className="action-btn">View Reports</button>
-            <button className="action-btn">System Settings</button>
+            <button className="action-btn" onClick={() => navigate('/admin/students')}>Manage Students</button>
+            <button className="action-btn" onClick={() => navigate('/admin/faculty')}>Manage Faculty</button>
+            <button className="action-btn" onClick={() => navigate('/admin/campus-occupancy')}>Update Occupancy</button>
+            <button className="action-btn" onClick={() => navigate('/admin/notifications')}>Send Announcement</button>
           </div>
         </section>
       </div>

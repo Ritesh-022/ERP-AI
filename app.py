@@ -135,12 +135,39 @@ print(f"✅ Loaded: {len(DB['students'])} students | {len(DB['faculty'])} facult
       f"{len(DB['lib_books'])} books | {len(DB['lib_transactions'])} transactions")
 
 # ─────────────────────────────────────────────────────────────
-# AUTH  (passwords derived from student_id / faculty_id)
+# AUTH
 # ─────────────────────────────────────────────────────────────
-# Demo admin
 ADMINS = [
     {"id":"ADM001","name":"Admin User","email":"admin@campusverse.edu","password":"admin123","role":"admin"},
 ]
+
+def _norm_dob(raw):
+    """Normalise DOB to YYYY-MM-DD regardless of input format."""
+    if not raw:
+        return ""
+    raw = raw.strip()
+    # already YYYY-MM-DD
+    if len(raw) == 10 and raw[4] == "-":
+        return raw
+    # DD-MM-YYYY  (faculty format)
+    if len(raw) == 10 and raw[2] == "-":
+        d, m, y = raw.split("-")
+        return f"{y}-{m}-{d}"
+    return raw
+
+def _dob_matches(stored_dob, entered_dob):
+    """Accept DD-MM-YYYY, YYYY-MM-DD, or DDMMYYYY from the user."""
+    if not entered_dob:
+        return False
+    entered_dob = entered_dob.strip().replace("/", "-")
+    # normalise both sides
+    stored = _norm_dob(stored_dob)
+    # try to normalise entered value
+    if len(entered_dob) == 8 and entered_dob.isdigit():
+        # DDMMYYYY
+        entered_dob = f"{entered_dob[:2]}-{entered_dob[2:4]}-{entered_dob[4:]}"
+    entered = _norm_dob(entered_dob)
+    return stored == entered
 
 # ─────────────────────────────────────────────────────────────
 # HELPERS
@@ -176,36 +203,108 @@ def root():
 # ─────────────────────────────────────────────────────────────
 @app.route("/api/auth/login", methods=["POST"])
 def login():
-    body     = request.get_json() or {}
+    """
+    Accepts any combination of identifying fields:
+      Student : usn (student_id), department_code, date_of_birth
+      Faculty : faculty_id,       department_code, date_of_birth
+      Admin   : email + password
+
+    Auth rules
+    ----------
+    Student  — must supply USN + DOB  (dept optional, used as extra check if supplied)
+    Faculty  — must supply faculty_id + DOB  (dept optional)
+    Admin    — email + password
+    """
+    body   = request.get_json() or {}
+    role   = body.get("role", "").strip().lower()
+
+    # ── Admin (email + password) ──────────────────────────────
     email    = body.get("email","").strip().lower()
     password = body.get("password","").strip()
-    role     = body.get("role","").strip().lower()
+    if role == "admin" or (not role and email):
+        for a in ADMINS:
+            if a["email"].lower() == email and a["password"] == password:
+                return ok({"role":"admin","id":a["id"],"name":a["name"],"email":a["email"]})
+        if role == "admin":
+            return err("Invalid admin credentials", 401)
 
-    # admin
-    for a in ADMINS:
-        if a["email"].lower() == email and a["password"] == password:
-            return ok({"role":"admin","id":a["id"],"name":a["name"],"email":a["email"]})
+    # ── Student (USN + DOB) ───────────────────────────────────
+    usn   = body.get("usn","").strip().upper()        # student_id e.g. 1DS22IS001
+    dept  = body.get("department_code","").strip().upper()
+    dob   = body.get("date_of_birth","").strip()      # DD-MM-YYYY or YYYY-MM-DD
 
-    # faculty — password is faculty_id (e.g. "19IS32")
-    for f in DB["faculty"]:
-        if f.get("email","").lower() == email:
-            pwd = f.get("faculty_id","").strip()
-            if password == pwd or password == "faculty123":
+    if role in ("student","") and usn:
+        s = next((s for s in DB["students"]
+                  if s.get("student_id","").upper() == usn), None)
+        if not s:
+            return err("USN not found", 401)
+        # DOB is required
+        if dob and not _dob_matches(s.get("date_of_birth",""), dob):
+            return err("Date of birth does not match", 401)
+        if not dob:
+            return err("Date of birth is required", 401)
+        # optional dept cross-check
+        if dept and s.get("department_code","").upper() != dept:
+            return err("Department does not match", 401)
+        return ok({
+            "role":     "student",
+            "id":       s["student_id"],
+            "name":     s["full_name"],
+            "email":    s.get("email",""),
+            "dept":     s.get("department_code",""),
+            "semester": s.get("semester",""),
+            "section":  s.get("section",""),
+            "usn":      s["student_id"],
+        })
+
+    # ── Faculty (faculty_id + DOB) ────────────────────────────
+    fac_id = body.get("faculty_id","").strip()        # e.g. 19IS32
+    if not fac_id:
+        fac_id = usn  # allow reuse of the same field
+
+    if role in ("faculty","") and fac_id:
+        f = next((f for f in DB["faculty"]
+                  if f.get("faculty_id","").upper() == fac_id.upper()), None)
+        if not f:
+            return err("Faculty ID not found", 401)
+        if dob and not _dob_matches(f.get("date_of_birth",""), dob):
+            return err("Date of birth does not match", 401)
+        if not dob:
+            return err("Date of birth is required", 401)
+        if dept and f.get("department_code","").upper() != dept:
+            return err("Department does not match", 401)
+        return ok({
+            "role":        "faculty",
+            "id":          f["faculty_id"],
+            "name":        f["full_name"],
+            "email":       f.get("email",""),
+            "dept":        f.get("department_code",""),
+            "designation": f.get("designation",""),
+            "faculty_id":  f["faculty_id"],
+        })
+
+    # ── Fallback: try email match for faculty ─────────────────
+    if email:
+        for f in DB["faculty"]:
+            if f.get("email","").lower() == email:
+                if dob and not _dob_matches(f.get("date_of_birth",""), dob):
+                    return err("Date of birth does not match", 401)
+                if not dob:
+                    return err("Date of birth is required", 401)
                 return ok({"role":"faculty","id":f["faculty_id"],"name":f["full_name"],
-                           "email":f["email"],"dept":f.get("department_code","")})
-            return err("Wrong password", 401)
-
-    # student — password is student_id
-    for s in DB["students"]:
-        if s.get("email","").lower() == email:
-            pwd = s.get("student_id","").strip()
-            if password == pwd or password == "student123":
+                           "email":f["email"],"dept":f.get("department_code",""),
+                           "faculty_id":f["faculty_id"]})
+        for s in DB["students"]:
+            if s.get("email","").lower() == email:
+                if dob and not _dob_matches(s.get("date_of_birth",""), dob):
+                    return err("Date of birth does not match", 401)
+                if not dob:
+                    return err("Date of birth is required", 401)
                 return ok({"role":"student","id":s["student_id"],"name":s["full_name"],
                            "email":s["email"],"dept":s.get("department_code",""),
-                           "semester":s.get("semester",""),"section":s.get("section","")})
-            return err("Wrong password", 401)
+                           "usn":s["student_id"]})
 
-    return err("Invalid email or password", 401)
+    return err("Please provide USN/Faculty ID and date of birth", 400)
 
 # ─────────────────────────────────────────────────────────────
 # STUDENTS

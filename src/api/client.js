@@ -30,7 +30,8 @@ const api = {
     request("POST", "/auth/login", { email, password, role }),
 
   // ── Students ──────────────────────────────
-  getStudents:  (params = {}) => request("GET", "/students?" + new URLSearchParams(params)),
+  getStudents:  (params = {}) => request("GET", "/students?" + new URLSearchParams(params))
+                                   .then(d => d),   // returns paginated {items,total,page}
   getStudent:   (id)          => request("GET", `/students/${id}`),
   addStudent:   (body)        => request("POST",   "/students", body),
   updateStudent:(id, body)    => request("PUT",    `/students/${id}`, body),
@@ -70,6 +71,7 @@ const api = {
   getAttendance:        (params = {}) => request("GET", "/attendance?" + new URLSearchParams(params)),
   getStudentAttendance: (sid)         => request("GET", `/attendance/student/${sid}`),
   getCourseAttendance:  (cid)         => request("GET", `/attendance/course/${cid}`),
+  getAttendanceBelow75: (params = {}) => request("GET", "/attendance/below75?" + new URLSearchParams(params)),
   addAttendance:        (body)        => request("POST", "/attendance", body),
   updateAttendance:     (id, body)    => request("PUT",  `/attendance/${id}`, body),
 
@@ -144,7 +146,13 @@ const api = {
   getAnalyticsMarks:      () => request("GET", "/analytics/marks"),
   getAnalyticsOccupancy:  () => request("GET", "/analytics/occupancy"),
 
-  // ── Opportunities ─────────────────────────
+  // ── Notifications ─────────────────────────
+  getNotifications:     (params = {}) => request("GET", "/notifications?" + new URLSearchParams(params)),
+  getUserNotifications: (uid, role)   => request("GET", `/notifications/user/${uid}?role=${role}`),
+  addNotification:      (body)        => request("POST",   "/notifications", body),
+  updateNotification:   (id, body)    => request("PUT",    `/notifications/${id}`, body),
+  deleteNotification:   (id)          => request("DELETE", `/notifications/${id}`),
+  markNotifRead:        (id, uid)     => request("PUT",    `/notifications/${id}`, { mark_read_by: uid }),
   getOpportunities:       ()    => request("GET", "/opportunities"),
   getRecommended:         (sid) => request("GET", `/opportunities/recommended/${sid}`),
 
