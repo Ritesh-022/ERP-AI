@@ -1,5 +1,5 @@
 import FacultySidebar from '../../components/FacultySidebar'
-import '../../styles/pages/dashboard.css'
+
 import { Microscope, ExternalLink, Users } from 'lucide-react'
 
 const projects = [

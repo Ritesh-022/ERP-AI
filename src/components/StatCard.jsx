@@ -1,4 +1,4 @@
-import '../styles/stat-card.css'
+
 
 export default function StatCard({ icon: Icon, label, value, color = 'blue' }) {
   return (

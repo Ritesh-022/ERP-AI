@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import FacultySidebar from '../../components/FacultySidebar'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
+
 import { Save, Filter } from 'lucide-react'
 
 export default function FacultyAttendance() {

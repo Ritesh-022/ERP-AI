@@ -3,7 +3,7 @@ import AdminSidebar from '../../components/AdminSidebar'
 import OccupancyCard from '../../components/OccupancyCard'
 import api from '../../api/client'
 import { Building2, BookOpen, UtensilsCrossed, Save } from 'lucide-react'
-import '../../styles/pages/dashboard.css'
+
 
 export default function AdminCampusOccupancy() {
   const [occ,      setOcc]      = useState(null)

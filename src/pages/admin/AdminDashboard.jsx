@@ -5,8 +5,8 @@ import AdminSidebar from '../../components/AdminSidebar'
 import StatCard from '../../components/StatCard'
 import OccupancyCard from '../../components/OccupancyCard'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
-import '../../styles/pages/admin-dashboard.css'
+
+
 
 export default function AdminDashboard() {
   const navigate  = useNavigate()

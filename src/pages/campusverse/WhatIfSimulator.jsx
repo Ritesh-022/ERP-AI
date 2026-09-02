@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { CVSidebar } from './GenieChat'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
-import '../../styles/campusverse.css'
+
+
 import { Zap, Play } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 

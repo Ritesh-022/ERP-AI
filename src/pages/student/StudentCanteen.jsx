@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import StudentSidebar from '../../components/StudentSidebar'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
+
 import { RefreshCw } from 'lucide-react'
 
 export default function StudentCanteen() {

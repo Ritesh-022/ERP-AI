@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import StudentSidebar from '../../components/StudentSidebar'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
+
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 function grade(total) {

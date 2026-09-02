@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
-import '../styles/navbar.css'
+
 
 export default function Navbar({ showERPButton = true }) {
   const navigate = useNavigate()

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
-import '../../styles/pages/auth.css'
+
 
 const DEPTS = ['IS','CS','EC','EE','ME','CI']
 

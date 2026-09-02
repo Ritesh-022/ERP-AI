@@ -1,5 +1,5 @@
 import Navbar from '../../components/Navbar'
-import '../../styles/pages/academics.css'
+
 
 export default function Academics() {
   return (

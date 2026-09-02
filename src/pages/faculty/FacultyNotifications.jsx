@@ -1,5 +1,5 @@
 import FacultySidebar from '../../components/FacultySidebar'
-import '../../styles/pages/dashboard.css'
+
 import { Bell, AlertCircle, Info, CheckCircle } from 'lucide-react'
 
 const notifications = [

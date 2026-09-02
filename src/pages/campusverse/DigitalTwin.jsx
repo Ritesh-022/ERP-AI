@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { CVSidebar } from './GenieChat'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
-import '../../styles/campusverse.css'
+
+
 
 const BUILDINGS = [
   { id:'BLD001', name:'IS Block',    floors:4, classrooms:12, labs:4,  occ:82 },

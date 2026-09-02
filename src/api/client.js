@@ -32,7 +32,8 @@ const api = {
   // ── Students ──────────────────────────────
   getStudents:  (params = {}) => request("GET", "/students?" + new URLSearchParams(params))
                                    .then(d => d),   // returns paginated {items,total,page}
-  getStudent:   (id)          => request("GET", `/students/${id}`),
+  getStudent:        (id) => request("GET", `/students/${id}`),
+  getStudentProfile:  (id) => request("GET", `/students/${id}/profile`),
   addStudent:   (body)        => request("POST",   "/students", body),
   updateStudent:(id, body)    => request("PUT",    `/students/${id}`, body),
   deleteStudent:(id)          => request("DELETE", `/students/${id}`),

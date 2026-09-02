@@ -1,4 +1,4 @@
-import '../styles/occupancy-card.css'
+
 
 export default function OccupancyCard({ title, icon: Icon, occupied, total, color = 'blue' }) {
   const percentage = Math.round((occupied / total) * 100)

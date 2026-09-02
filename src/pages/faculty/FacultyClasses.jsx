@@ -1,5 +1,5 @@
 import FacultySidebar from '../../components/FacultySidebar'
-import '../../styles/pages/dashboard.css'
+
 
 export default function FacultyClasses() {
   return (

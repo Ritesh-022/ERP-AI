@@ -3,7 +3,7 @@ import {
   Home, User, BookOpen, Clock, LogOut, Users, Microscope,
   BarChart3, GraduationCap, Bell, Calendar
 } from 'lucide-react'
-import '../styles/sidebar.css'
+
 import { useAuth } from '../context/AuthContext'
 
 export default function FacultySidebar() {

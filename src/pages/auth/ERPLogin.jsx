@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import '../../styles/pages/auth.css'
+
 
 export default function ERPLogin() {
   const navigate = useNavigate()

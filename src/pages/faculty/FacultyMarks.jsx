@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import FacultySidebar from '../../components/FacultySidebar'
-import '../../styles/pages/dashboard.css'
+
 import { Save } from 'lucide-react'
 
 const initialMarks = {

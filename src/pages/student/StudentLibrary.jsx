@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import StudentSidebar from '../../components/StudentSidebar'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
+
 import { BookOpen, MapPin, Search } from 'lucide-react'
 
 export default function StudentLibrary() {

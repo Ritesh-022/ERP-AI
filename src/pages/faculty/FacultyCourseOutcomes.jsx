@@ -1,5 +1,5 @@
 import FacultySidebar from '../../components/FacultySidebar'
-import '../../styles/pages/dashboard.css'
+
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from 'recharts'
 
 const courses = [

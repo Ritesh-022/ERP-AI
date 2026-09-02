@@ -5,7 +5,7 @@ import FacultySidebar from '../../components/FacultySidebar'
 import StatCard from '../../components/StatCard'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
+
 
 export default function FacultyDashboard() {
   const { user } = useAuth()

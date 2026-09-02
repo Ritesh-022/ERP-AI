@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import AdminSidebar from '../../components/AdminSidebar'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
+
 import { Save } from 'lucide-react'
 
 export default function AdminClassrooms() {

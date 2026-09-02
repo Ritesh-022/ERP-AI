@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { CVSidebar } from './GenieChat'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
-import '../../styles/campusverse.css'
+
+
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell,

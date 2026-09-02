@@ -1,5 +1,5 @@
 import StudentSidebar from '../../components/StudentSidebar'
-import '../../styles/pages/dashboard.css'
+
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from 'recharts'
 
 const coData = [

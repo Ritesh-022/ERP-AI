@@ -4,7 +4,7 @@ import {
   BarChart3, Bell, Calendar, UtensilsCrossed, Trophy,
   GraduationCap, Microscope, Clock, BookMarked
 } from 'lucide-react'
-import '../styles/sidebar.css'
+
 import { useAuth } from '../context/AuthContext'
 
 export default function AdminSidebar() {

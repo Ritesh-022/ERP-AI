@@ -3,8 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
 import { Send, Brain, Map, Target, BarChart3, Zap } from 'lucide-react'
-import '../../styles/pages/dashboard.css'
-import '../../styles/campusverse.css'
+
+
 
 const SUGGESTIONS = [
   "What is my attendance in all subjects?",

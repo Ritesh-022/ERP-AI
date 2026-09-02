@@ -1,5 +1,5 @@
 import Navbar from '../../components/Navbar'
-import '../../styles/pages/about.css'
+
 
 export default function About() {
   return (

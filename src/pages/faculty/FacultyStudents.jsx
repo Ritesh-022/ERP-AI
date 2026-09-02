@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import FacultySidebar from '../../components/FacultySidebar'
-import '../../styles/pages/dashboard.css'
+
 
 const students = [
   { id: 'ST001', name: 'Aarav Sharma',  usn: '1IS22CS001', section: 'A', attendance: 92, cgpa: 9.1, status: 'Active' },

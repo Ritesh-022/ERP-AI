@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { CVSidebar } from './GenieChat'
 import api from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
-import '../../styles/pages/dashboard.css'
-import '../../styles/campusverse.css'
+
+
 import { Target, Star, Clock, Trophy } from 'lucide-react'
 
 const FALLBACK_OPPS = [

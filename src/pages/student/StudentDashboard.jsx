@@ -5,7 +5,7 @@ import StudentSidebar from '../../components/StudentSidebar'
 import StatCard from '../../components/StatCard'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
+
 
 export default function StudentDashboard() {
   const { user } = useAuth()

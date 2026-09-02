@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import AdminSidebar from '../../components/AdminSidebar'
-import '../../styles/pages/dashboard.css'
+
 import { UserPlus, Download } from 'lucide-react'
 
 const students = [

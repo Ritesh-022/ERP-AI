@@ -1,5 +1,5 @@
 import StudentSidebar from '../../components/StudentSidebar'
-import '../../styles/pages/dashboard.css'
+
 import { Calendar, MapPin, Clock } from 'lucide-react'
 
 const events = [

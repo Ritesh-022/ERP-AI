@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import AdminSidebar from '../../components/AdminSidebar'
 import api from '../../api/client'
-import '../../styles/pages/dashboard.css'
+
 
 const FALLBACK = [
   { id:'TT001', day:'Monday',    slot:'09:00-10:00', course_code:'18CS43', course_name:'DBMS',    faculty_id:'FAC003', classroom:'IS201', section:'A', dept:'IS' },
